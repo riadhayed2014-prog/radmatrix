@@ -1,0 +1,3 @@
+# Keep every file byte-for-byte as it is (no line-ending conversion),
+# so sites.json, .bat files and the repository checksum stay exactly as built.
+* -text

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addons>
+<addon id="plugin.video.radmatrix" name="RADMatrix" version="1.0.1" provider-name="RAD (based on Matrix by zombi)">
+    <requires>
+    
+        <trycatch>
+            <try>
+                <import addon="xbmc.python" version="3.0.0"/>
+            </try>
+
+            <catch>
+                <import addon="xbmc.python" version="2.24.0"/>
+            </catch>
+        </trycatch>
+        <import addon="script.module.pyqrcode"/>
+        <import addon="script.kodi.loguploader"/>
+        <import addon="script.module.requests"/>
+        <import addon="script.module.beautifulsoup4" version="4.9.3"/>
+        <import addon="script.module.resolveurl" version="5.1.00"/>
+        <import addon="script.module.dnspython" optional="true"/>
+        <import addon="script.module.selenium" optional="true"/>
+        <!-- Pour le DEBUG        <import addon="script.module.pydevd" version="4.4.0"/> -->
+    </requires>
+
+    <extension point="xbmc.python.pluginsource" library="default.py">
+        <provides>video</provides>
+    </extension>
+ 
+    <extension point="kodi.context.item">
+        <menu id="kodi.core.main">
+            <item library="resources/lib/gui/menuInformation.py">
+		        <label>[COLOR lightcoral]$ADDON[plugin.video.radmatrix 30208][/COLOR]</label>
+				<visible>Window.IsVisible(home) + ListItem.Property(sMeta)</visible>
+            </item>
+            <item library="resources/lib/gui/menuAddBookmark.py">
+		        <label>[COLOR lightcoral]$ADDON[plugin.video.radmatrix 30210][/COLOR]</label>
+				<visible>Window.IsVisible(home) + !ListItem.Property(isBookmark) + ListItem.Property(sMeta)</visible>
+            </item>
+            <item library="resources/lib/gui/menuSimil.py">
+		        <label>[COLOR lightcoral]$ADDON[plugin.video.radmatrix 30213][/COLOR]</label>
+				<visible>Window.IsVisible(home) + ListItem.Property(sMeta)</visible>
+            </item>
+            <item library="resources/lib/gui/menuParents.py">
+		        <label>[COLOR lightcoral]$ADDON[plugin.video.radmatrix 33213][/COLOR]</label>
+				<visible>Window.IsVisible(home) + ListItem.Property(sMeta)</visible>
+            </item>
+            <item library="resources/lib/gui/menuDelBookmark.py">
+		        <label>$ADDON[plugin.video.radmatrix 30412]</label>
+				<visible>Window.IsVisible(home) + ListItem.Property(isBookmark)</visible>
+            </item>
+            <item library="resources/lib/gui/menuDelViewing.py">
+		        <label>$ADDON[plugin.video.radmatrix 30412]</label>
+				<visible>Window.IsVisible(home) + ListItem.Property(isViewing)</visible>
+            </item>
+		</menu>
+    </extension>
+
+    <extension point="xbmc.service" library="service.py"/>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">RADMatrix - Arabic video add-on</summary>
+        <description lang="en_GB">RADMatrix lets you browse Arabic video websites in a simple way. Based on Matrix by zombi (GPL), itself derived from vStream.</description>
+        <disclaimer lang="en_GB">This add-on doesn’t host any content of any kind. It only shows content from websites available online. All this add-on does is make simple HTTP requests to retrieve and display content just like any web browser would do!</disclaimer>
+        <summary lang="en_US">RADMatrix - Arabic video add-on</summary>
+        <description lang="en_US">RADMatrix lets you browse Arabic video websites in a simple way. Based on Matrix by zombi (GPL), itself derived from vStream.</description>
+        <disclaimer lang="en_US">This add-on doesn’t host any content of any kind. It only shows content from websites available online. All this add-on does is make simple HTTP requests to retrieve and display content just like any web browser would do!</disclaimer>
+        <summary lang="fr_FR">RADMatrix - Arabic video add-on</summary>
+        <description lang="fr_FR">RADMatrix lets you browse Arabic video websites in a simple way. Based on Matrix by zombi (GPL), itself derived from vStream.</description>
+        <disclaimer lang="fr_FR">This add-on doesn’t host any content of any kind. It only shows content from websites available online. All this add-on does is make simple HTTP requests to retrieve and display content just like any web browser would do!</disclaimer>
+        <platform>all</platform>
+        <license>GNU GENERAL PUBLIC LICENSE</license>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+            <screenshot>screenshot-01.jpg</screenshot>
+            <screenshot>screenshot-02.jpg</screenshot>
+            <screenshot>screenshot-03.jpg</screenshot>
+            <screenshot>screenshot-04.jpg</screenshot>
+        </assets>
+    </extension>
+</addon>
+<addon id="repository.radmatrix" name="RADMatrix Repository" version="1.0.0" provider-name="RAD">
+    <extension point="xbmc.addon.repository" name="RADMatrix Repository">
+        <dir>
+            <info compressed="false">https://riadhayed2014-prog.github.io/radmatrix/addons.xml</info>
+            <checksum>https://riadhayed2014-prog.github.io/radmatrix/addons.xml.md5</checksum>
+            <datadir zip="true">https://riadhayed2014-prog.github.io/radmatrix/</datadir>
+        </dir>
+        <!-- ResolveURL and its helpers, needed by RADMatrix -->
+        <dir>
+            <info compressed="false">https://raw.githubusercontent.com/Gujal00/smrzips/master/addons.xml</info>
+            <checksum>https://raw.githubusercontent.com/Gujal00/smrzips/master/addons.xml.md5</checksum>
+            <datadir zip="true">https://raw.githubusercontent.com/Gujal00/smrzips/master/zips/</datadir>
+        </dir>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">RADMatrix repository</summary>
+        <description lang="en_GB">Installs and updates the RADMatrix addon.</description>
+        <platform>all</platform>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>
+</addons>

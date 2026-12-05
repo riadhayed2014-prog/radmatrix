@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="repository.radmatrix" name="RADMatrix Repository" version="1.0.0" provider-name="RAD">
+    <extension point="xbmc.addon.repository" name="RADMatrix Repository">
+        <dir>
+            <info compressed="false">https://riadhayed2014-prog.github.io/radmatrix/addons.xml</info>
+            <checksum>https://riadhayed2014-prog.github.io/radmatrix/addons.xml.md5</checksum>
+            <datadir zip="true">https://riadhayed2014-prog.github.io/radmatrix/</datadir>
+        </dir>
+        <!-- ResolveURL and its helpers, needed by RADMatrix -->
+        <dir>
+            <info compressed="false">https://raw.githubusercontent.com/Gujal00/smrzips/master/addons.xml</info>
+            <checksum>https://raw.githubusercontent.com/Gujal00/smrzips/master/addons.xml.md5</checksum>
+            <datadir zip="true">https://raw.githubusercontent.com/Gujal00/smrzips/master/zips/</datadir>
+        </dir>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">RADMatrix repository</summary>
+        <description lang="en_GB">Installs and updates the RADMatrix addon.</description>
+        <platform>all</platform>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>

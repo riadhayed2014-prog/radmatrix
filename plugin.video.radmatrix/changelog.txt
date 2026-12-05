@@ -1,0 +1,26 @@
+=====================================================
+RADMatrix version="1.0.1"
+-sites list is read online from the RADMatrix GitHub repository (setting "Online sites list URL")
+-new settings button "Update the sites list now"
+-when the online list switches a source on or off, your own on/off copy follows it
+-akwam address updated
+-installable from the RADMatrix repository (repository.radmatrix), which also provides ResolveURL
+=====================================================
+RADMatrix version="1.0.0"
+-new independent project, based on Matrix 6.4.0 by zombi (GPL)
+-addon id changed to plugin.video.radmatrix, name RADMatrix
+-no longer depends on repository.zombi
+-sites list (resources/sites.json) is local; no automatic download from the original GitHub
+-new setting "Sites list update URL" to use your own hosted sites.json (optional)
+-changelog screen reads this local file
+=====================================================
+===================================================
+
+=====================================================
+===================================================
+version="5.1.9"
+-animezid new link update
+-akwam : use of shorten link
+-egybest fix episode & season titles
+-fasel new movie docuentary section link
+=====================================================

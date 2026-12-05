@@ -1,0 +1,9 @@
+# Python caches
+__pycache__/
+
+# local working files of the sites tool
+tools/backups/
+tools/reports/
+
+# local build output (the published copies are in docs/)
+dist/
