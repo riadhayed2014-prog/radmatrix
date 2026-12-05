@@ -12,7 +12,8 @@ It does:
   * sets the addon's default "Online sites list URL" to the sites.json in your repo
   * zips each addon into docs/<addon id>/<addon id>-<version>.zip (old versions removed)
   * writes docs/addons.xml and docs/addons.xml.md5 (what Kodi reads to find updates)
-  * writes index.html pages (docs/ and each addon folder) so docs/ works as a Kodi "source"
+  * writes index.html pages listing every file of docs/ and its folders, so docs/ works
+    as a Kodi "source" (Kodi caches a browsed listing and ignores files missing from it)
   * copies the addon zip to dist/ as well
 """
 from __future__ import print_function
@@ -151,6 +152,19 @@ def make_zip(addon_id, src_dir, zip_path):
     return True
 
 
+def write_listings(top):
+    """index.html in docs/ and every subfolder, listing EVERY file and subfolder.
+    Kodi caches the listing of a source folder it has browsed and treats any file
+    missing from that listing as non-existent (e.g. addons.xml.md5), so the
+    listings must be complete."""
+    for root, dirs, files in os.walk(top):
+        dirs[:] = sorted(d for d in dirs if not d.startswith('.'))
+        entries = ['%s/' % d for d in dirs] + sorted(
+            f for f in files if f != 'index.html' and not f.startswith('.'))
+        links = '\n'.join('<a href="%s">%s</a><br>' % (e, e) for e in entries)
+        write_if_changed(os.path.join(root, 'index.html'), INDEX_HTML.format(links=links))
+
+
 def addon_xml_body(addon_dir):
     text = open(os.path.join(addon_dir, 'addon.xml'), 'rb').read().decode('utf-8-sig')
     text = re.sub(r'^\s*<\?xml[^>]*\?>\s*', '', text).replace('\r\n', '\n').rstrip()
@@ -189,9 +203,6 @@ def main():
         for asset in ('icon.png', 'fanart.jpg'):
             if os.path.exists(os.path.join(src, asset)):
                 shutil.copy2(os.path.join(src, asset), os.path.join(outdir, asset))
-        # folder page so Kodi can browse into docs/<addon id>/
-        write_if_changed(os.path.join(outdir, 'index.html'),
-                         INDEX_HTML.format(links='<a href="%s">%s</a><br>' % (zname, zname)))
         for old in glob.glob(os.path.join(DOCS, addon_id + '-*.zip')):
             if os.path.basename(old) != zname:
                 os.remove(old)
@@ -209,10 +220,8 @@ def main():
     write_if_changed(os.path.join(DOCS, 'addons.xml'), addons_xml)
     md5 = hashlib.md5(open(os.path.join(DOCS, 'addons.xml'), 'rb').read()).hexdigest()
     write_if_changed(os.path.join(DOCS, 'addons.xml.md5'), md5)
-    links = '\n'.join(['<a href="%s">%s</a><br>' % (z, z) for z in root_zips] +
-                      ['<a href="%s/">%s/</a><br>' % (a, a) for a in ADDONS])
-    write_if_changed(os.path.join(DOCS, 'index.html'), INDEX_HTML.format(links=links))
     write_if_changed(os.path.join(DOCS, '.nojekyll'), '')
+    write_listings(DOCS)
     print('  docs/addons.xml  md5 %s' % md5)
     print()
     print('Done. Now commit and push (git add -A, git commit, git push).')
