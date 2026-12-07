@@ -1,4 +1,7 @@
 =====================================================
+RADMatrix version="1.0.2"
+-new RADMatrix icon (Arabic wordmark with play badge), also used by the repository
+=====================================================
 RADMatrix version="1.0.1"
 -sites list is read online from the RADMatrix GitHub repository (setting "Online sites list URL")
 -new settings button "Update the sites list now"

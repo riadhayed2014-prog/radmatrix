@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="plugin.video.radmatrix" name="RADMatrix" version="1.0.1" provider-name="RAD (based on Matrix by zombi)">
+<addon id="plugin.video.radmatrix" name="RADMatrix" version="1.0.2" provider-name="RAD (based on Matrix by zombi)">
     <requires>
     
         <trycatch>
@@ -78,7 +78,7 @@
         </assets>
     </extension>
 </addon>
-<addon id="repository.radmatrix" name="RADMatrix Repository" version="1.0.0" provider-name="RAD">
+<addon id="repository.radmatrix" name="RADMatrix Repository" version="1.0.1" provider-name="RAD">
     <extension point="xbmc.addon.repository" name="RADMatrix Repository">
         <dir>
             <info compressed="false">https://riadhayed2014-prog.github.io/radmatrix/addons.xml</info>

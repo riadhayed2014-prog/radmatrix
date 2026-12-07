@@ -49,12 +49,12 @@ The repository must stay **public**: Kodi downloads without signing in.
 1. Settings → System → Add-ons → enable **Unknown sources** (once).
 2. Settings → File manager → **Add source** → `<None>` → type
    `https://riadhayed2014-prog.github.io/radmatrix/` → name it `RADMatrix` → OK.
-3. Add-ons → **Install from zip file** → `RADMatrix` → `repository.radmatrix-1.0.0.zip`.
+3. Add-ons → **Install from zip file** → `RADMatrix` → `repository.radmatrix-<version>.zip`.
 4. Add-ons → **Install from repository** → **RADMatrix Repository** → Video add-ons →
    **RADMatrix** → Install. Kodi installs ResolveURL and the other dependencies too
    (the repository also points at the ResolveURL repository).
-   If RADMatrix 1.0.0 is already installed from the zip, this upgrades it to 1.0.1
-   and Kodi keeps updating it from GitHub from then on.
+   If RADMatrix is already installed from a zip, this upgrades it, and Kodi keeps
+   updating it from GitHub from then on.
    (Without the repository: Install from zip file → `RADMatrix` →
    `plugin.video.radmatrix/` → the zip. No automatic updates that way.)
 
@@ -138,6 +138,7 @@ It prints the menu items the addon produced and any errors it logged.
 
 ## Versions
 
+- 1.0.2: new icon (Arabic wordmark "راد" with a play badge), repository 1.0.1 with the same icon.
 - 1.0.1: sites list read online from GitHub, "Update the sites list now" button,
   online on/off changes applied to the user's choices, repository addon.
 - 1.0.0: fork of Matrix 6.4.0 with new ID and name, no link to the original repo.
