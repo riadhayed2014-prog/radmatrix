@@ -1,4 +1,7 @@
 =====================================================
+RADMatrix version="1.0.4"
+-EgyBest - fixing url scrapper
+=====================================================
 RADMatrix version="1.0.3"
 -EgyBest source restored to the original Matrix code
 =====================================================

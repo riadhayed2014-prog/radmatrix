@@ -299,7 +299,26 @@ class cHosterGui:
         dood = next((x for x in ['dooood', 'DoodStream', 'flixeo', 'd0o0d', 'dood', 'ds2play'] if x in sHostName), None)
         if dood:
             return self.getHoster("dood")
-
+        
+        # ===== EgyBest new domains =====
+        if ('m1xdrop' in sHostName):
+            return self.getHoster('mixdrop')
+        if ('luluvdo' in sHostName):
+            return self.getHoster('lulustream')
+        if ('streamhls' in sHostName):
+            return self.getHoster('streamhide')
+        if ('playmogo' in sHostName):
+            return self.getHoster('dood')
+        if ('vinovo' in sHostName):
+            return self.getHoster('filemoon')
+        if ('vidaraa' in sHostName):
+            return self.getHoster('vidaraa')
+        if ('fastvid' in sHostName):
+            return self.getHoster('fastvid')
+        if ('bysevepoin' in sHostName):
+            return self.getHoster('bysevepoin')
+        # ===============================
+        
         if ('mcloud' in sHosterUrl) or ('vizcloud' in sHosterUrl) or ('vidstream' in sHosterUrl) or ('vidplay' in sHosterUrl)or ('55a0716b8c' in sHosterUrl) or ('e69975b881' in sHosterUrl) or ('c8365730d4' in sHosterUrl):
             return self.getHoster('mcloud')
 

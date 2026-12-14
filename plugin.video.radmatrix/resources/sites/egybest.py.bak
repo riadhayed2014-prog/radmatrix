@@ -1,9 +1,11 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 #############################################################
 # Yonn1981 https://github.com/Yonn1981/Repo
+# Rewritten for current egybeest.com structure
 #############################################################
 
-import requests,re
+import requests, re
+from urllib.parse import quote
 
 from resources.lib.gui.hoster import cHosterGui
 from resources.lib.gui.gui import cGui
@@ -19,30 +21,55 @@ icons = ADDON.getSetting('defaultIcons')
 SITE_IDENTIFIER = 'egybest'
 SITE_NAME = 'EgyBest'
 SITE_DESC = 'arabic vod'
-  
+
 URL_MAIN = siteManager().getUrlMain(SITE_IDENTIFIER)
+if not URL_MAIN or 'egybeest' not in URL_MAIN:
+    URL_MAIN = 'https://egybeest.com/'
+if not URL_MAIN.endswith('/'):
+    URL_MAIN += '/'
 
-RAMADAN_SERIES = (URL_MAIN + '/category/مسلسلات/مسلسلات-رمضان-2023/', 'showSeries')
+# ------------------------------------------------------------------
+# Category URLs (confirmed live)
+# ------------------------------------------------------------------
+RAMADAN_SERIES = (URL_MAIN + 'category/مسلسلات-رمضان-2026', 'showSeries')
 
-MOVIE_EN = (URL_MAIN + 'movies?lang=الإنجليزية', 'showMovies')
-MOVIE_AR = (URL_MAIN + 'movies?lang=العربية', 'showMovies')
-MOVIE_HI = (URL_MAIN + 'movies?lang=الهندية', 'showMovies')
-MOVIE_ASIAN = (URL_MAIN + 'movies?lang=الكورية', 'showMovies')
-MOVIE_TURK = (URL_MAIN + 'movies?lang=التركية', 'showMovies')
-KID_MOVIES = (URL_MAIN + 'movies?genre=14', 'showMovies')
+MOVIE_EN    = (URL_MAIN + 'category/افلام-اجنبي',   'showMovies')
+MOVIE_AR    = (URL_MAIN + 'category/افلام-عربي',    'showMovies')
+MOVIE_HI    = (URL_MAIN + 'category/افلام-هندي',    'showMovies')
+MOVIE_ASIAN = (URL_MAIN + 'category/افلام-اسيوية',  'showMovies')
+MOVIE_TURK  = (URL_MAIN + 'category/افلام-تركية',   'showMovies')
+KID_MOVIES  = (URL_MAIN + 'category/افلام-انمي',    'showMovies')
 
-SERIE_EN = (URL_MAIN + 'series?lang=الإنجليزية', 'showSeries')
-SERIE_TR = (URL_MAIN + 'series?lang=التركية', 'showSeries')
-SERIE_AR = (URL_MAIN + 'series?lang=العربية', 'showSeries')
-SERIE_ASIA = (URL_MAIN + 'series?lang=الكورية', 'showSeries')
+SERIE_EN    = (URL_MAIN + 'category/مسلسلات-اجنبي',  'showSeries')
+SERIE_TR    = (URL_MAIN + 'category/مسلسلات-تركية',  'showSeries')
+SERIE_AR    = (URL_MAIN + 'category/مسلسلات-عربي',   'showSeries')
+SERIE_ASIA  = (URL_MAIN + 'category/مسلسلات-اسيوية', 'showSeries')
+SERIE_DUB   = (URL_MAIN + 'category/مسلسلات-مدبلجة', 'showSeries')
+SERIE_HI    = (URL_MAIN + 'category/مسلسلات-هندية',  'showSeries')
 
-ANIM_NEWS = (URL_MAIN + 'series?genre=40', 'showSeries')
-ANIM_MOVIES = (URL_MAIN + 'movies?genre=40', 'showMovies')
+ANIM_NEWS   = (URL_MAIN + 'category/مسلسلات-انمي',   'showSeries')
+ANIM_MOVIES = (URL_MAIN + 'category/افلام-انمي',     'showMovies')
 
-URL_SEARCH = (URL_MAIN + 'search?query=', 'showMovies')
+TV_SHOWS    = (URL_MAIN + 'category/برامج-تلفزيونية', 'showSeries')
+WRESTLING   = (URL_MAIN + 'category/عروض-مصارعة',    'showSeries')
 
+# Search form uses ?s=
+URL_SEARCH = (URL_MAIN + '?s=', 'showMovies')
 FUNCTION_SEARCH = 'showMovies'
 
+# ------------------------------------------------------------------
+# Card regex — handles multi-line <a> tag with class="show-card"
+# Group 1: href, Group 2: img src, Group 3: img alt (title)
+# ------------------------------------------------------------------
+CARD_PATTERN = r'<a\s+href="([^"]+)"\s+class="show-card"[^>]*>\s*<img\s+src="([^"]+)"\s+alt="([^"]+)"'
+
+USER_AGENT = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+              '(KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.58')
+
+
+# ==================================================================
+# Menu
+# ==================================================================
 def load():
     oGui = cGui()
 
@@ -50,387 +77,275 @@ def load():
     oOutputParameterHandler.addParameter('siteUrl', 'http://venom/')
     oGui.addDir(SITE_IDENTIFIER, 'showSearch', 'SEARCH MOVIES', icons + '/Search.png', oOutputParameterHandler)
 
+    oOutputParameterHandler = cOutputParameterHandler()
     oOutputParameterHandler.addParameter('siteUrl', 'http://venom/')
     oGui.addDir(SITE_IDENTIFIER, 'showSearchSeries', 'SEARCH SERIES', icons + '/Search.png', oOutputParameterHandler)
 
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', MOVIE_EN[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'أفلام أجنبية', icons + '/MoviesEnglish.png', oOutputParameterHandler)
+    def _add(url, label, icon, action):
+        h = cOutputParameterHandler()
+        h.addParameter('siteUrl', url)
+        oGui.addDir(SITE_IDENTIFIER, action, label, icons + icon, h)
 
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', MOVIE_AR[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'أفلام عربية', icons + '/Arabic.png', oOutputParameterHandler)
+    _add(MOVIE_EN[0],    'أفلام أجنبية',       '/MoviesEnglish.png', 'showMovies')
+    _add(MOVIE_AR[0],    'أفلام عربية',        '/Arabic.png',        'showMovies')
+    _add(MOVIE_ASIAN[0], 'أفلام أسيوية',       '/Asian.png',         'showMovies')
+    _add(MOVIE_TURK[0],  'أفلام تركية',        '/Turkish.png',       'showMovies')
+    _add(MOVIE_HI[0],    'أفلام هندية',        '/Hindi.png',         'showMovies')
+    _add(KID_MOVIES[0],  'أفلام كرتون',        '/Cartoon.png',       'showMovies')
+    _add(ANIM_MOVIES[0], 'افلام انمي',         '/Anime.png',         'showMovies')
 
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', MOVIE_ASIAN[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'أفلام أسيوية', icons + '/Asian.png', oOutputParameterHandler)
-   
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', MOVIE_TURK[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'أفلام تركية', icons + '/Turkish.png', oOutputParameterHandler)
-    
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', MOVIE_HI[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'أفلام هندية', icons + '/Hindi.png', oOutputParameterHandler) 
- 
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', KID_MOVIES[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'أفلام كرتون', icons + '/Cartoon.png', oOutputParameterHandler)
-
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', SERIE_EN[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showSeries', 'مسلسلات أجنبية', icons + '/TVShowsEnglish.png', oOutputParameterHandler)
-
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', SERIE_AR[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showSeries', 'مسلسلات عربية', icons + '/Arabic.png', oOutputParameterHandler)
-
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', SERIE_ASIA[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showSeries', 'مسلسلات أسيوية', icons + '/Asian.png', oOutputParameterHandler)
-
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', SERIE_TR[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showSeries', 'مسلسلات تركية', icons + '/Turkish.png', oOutputParameterHandler)
-
-    oOutputParameterHandler.addParameter('siteUrl', ANIM_MOVIES[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showMovies', 'افلام انمي', icons + '/Anime.png', oOutputParameterHandler)
-  
-    oOutputParameterHandler = cOutputParameterHandler()
-    oOutputParameterHandler.addParameter('siteUrl', ANIM_NEWS[0])
-    oGui.addDir(SITE_IDENTIFIER, 'showSeries', 'مسلسلات إنمي', icons + '/Anime.png', oOutputParameterHandler)
+    _add(SERIE_EN[0],   'مسلسلات أجنبية',      '/TVShowsEnglish.png', 'showSeries')
+    _add(SERIE_AR[0],   'مسلسلات عربية',       '/Arabic.png',         'showSeries')
+    _add(SERIE_ASIA[0], 'مسلسلات أسيوية',      '/Asian.png',          'showSeries')
+    _add(SERIE_TR[0],   'مسلسلات تركية',       '/Turkish.png',        'showSeries')
+    _add(SERIE_HI[0],   'مسلسلات هندية',       '/Hindi.png',          'showSeries')
+    _add(SERIE_DUB[0],  'مسلسلات مدبلجة',      '/Arabic.png',         'showSeries')
+    _add(ANIM_NEWS[0],  'مسلسلات إنمي',        '/Anime.png',          'showSeries')
+    _add(RAMADAN_SERIES[0], 'مسلسلات رمضان',   '/Ramadan.png',        'showSeries')
+    _add(TV_SHOWS[0],   'برامج تلفزيونية',     '/TVShows.png',        'showSeries')
+    _add(WRESTLING[0],  'عروض مصارعة',         '/Wrestling.png',      'showSeries')
 
     oGui.setEndOfDirectory()
 
-	
+
+# ==================================================================
+# Search
+# ==================================================================
 def showSearch():
     oGui = cGui()
- 
     sSearchText = oGui.showKeyBoard()
     if sSearchText:
-        sUrl = URL_MAIN + 'search?query='+sSearchText
+        sUrl = URL_SEARCH[0] + sSearchText
         showMovies(sUrl)
         oGui.setEndOfDirectory()
         return
- 
+
+
 def showSearchSeries():
     oGui = cGui()
- 
     sSearchText = oGui.showKeyBoard()
     if sSearchText:
-        sUrl = URL_MAIN + 'search?query='+sSearchText
-        showSeries(sUrl)
+        sUrl = URL_SEARCH[0] + sSearchText
+        showMovies(sUrl)
         oGui.setEndOfDirectory()
         return
-	
-	
-def showMovies(sSearch = ''):
+
+
+# ==================================================================
+# Helpers
+# ==================================================================
+def _cleanTitle(t):
+    t = (t.replace("مشاهدة", "")
+          .replace("مترجمة", "").replace("مترجم", "")
+          .replace("فيلم", "").replace("مسلسل", "")
+          .replace("انمي", "").replace("أنمي", "")
+          .replace("والأخيرة", "").replace("والاخيرة", "")
+          .replace("مدبلج للعربية", "مدبلج")
+          .replace("كاملة", "").replace("كامل", "")
+          .replace("حلقات كاملة", "")
+          .replace("اونلاين", "").replace("اون لاين", "")
+          .replace("مباشرة", "").replace("انتاج", "")
+          .replace("جودة عالية", "").replace("HD", "")
+          .replace("السلسلة الوثائقية", "").replace("الفيلم الوثائقي", "")
+          .strip())
+    return t
+
+
+def _nextPage(sHtmlContent):
+    """Return the first ?page=N href (the next page link)."""
+    oParser = cParser()
+    aResult = oParser.parse(sHtmlContent, r'<a[^>]+href="([^"]+\?page=\d+)"')
+    if aResult[0]:
+        return aResult[1][0]
+    return False
+
+
+def __checkForNextPageM(sHtmlContent, sUrl):
+    return _nextPage(sHtmlContent)
+
+
+def __checkForNextPageS(sHtmlContent, sUrl):
+    return _nextPage(sHtmlContent)
+
+
+# ==================================================================
+# Listing (shared by movies and series)
+# ==================================================================
+def _listFromCategory(sSearch, isSeries):
     oGui = cGui()
+
     if sSearch:
-      sUrl = sSearch
+        sUrl = sSearch
     else:
         oInputParameterHandler = cInputParameterHandler()
         sUrl = oInputParameterHandler.getValue('siteUrl')
- 
+
     oRequestHandler = cRequestHandler(sUrl)
     sHtmlContent = oRequestHandler.request()
- # ([^<]+) .+?
-
-    sPattern = '<a class="block" href="([^"]+)".+?data-src="([^"]+)".+?title="([^"]+)'
 
     oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
-	
-	
+    aResult = oParser.parse(sHtmlContent, CARD_PATTERN)
+
     if aResult[0]:
-        oOutputParameterHandler = cOutputParameterHandler()    
+        oOutputParameterHandler = cOutputParameterHandler()
         for aEntry in aResult[1]:
-
-            if '/serie/' in aEntry[0]:
-                continue 
-
-            sTitle = aEntry[2].replace("مشاهدة","").replace("مسلسل","").replace("انمي","").replace("مترجمة","").replace("مترجم","").replace("فيلم","").replace("والأخيرة","").replace("مدبلج للعربية","مدبلج").replace("والاخيرة","").replace("كاملة","").replace("حلقات كاملة","").replace("اونلاين","").replace("مباشرة","").replace("انتاج ","").replace("جودة عالية","").replace("كامل","").replace("HD","").replace("السلسلة الوثائقية","").replace("الفيلم الوثائقي","").replace("اون لاين","")
             siteUrl = aEntry[0]
-            sThumb = aEntry[1]
+            sThumb  = aEntry[1]
+            sTitle  = _cleanTitle(aEntry[2])
+
+            # Both films and series episodes go directly to /film/ or /episode/ pages,
+            # so there is no longer a seasons/episodes tree. Jump straight to hosters.
             if sThumb.startswith('//'):
-                sThumb = "https:"+aEntry[1]
-            sDesc = ''
+                sThumb = 'https:' + sThumb
+
             sYear = ''
-            m = re.search('([0-9]{4})', sTitle)
+            m = re.search(r'([0-9]{4})', sTitle)
             if m:
-                sYear = str(m.group(0))
-                sTitle = sTitle.replace(sYear,'')
+                sYear = m.group(0)
+                sTitle = sTitle.replace(sYear, '').strip()
 
-
-            oOutputParameterHandler.addParameter('siteUrl',siteUrl)
+            oOutputParameterHandler.addParameter('siteUrl', siteUrl)
             oOutputParameterHandler.addParameter('sMovieTitle', sTitle)
             oOutputParameterHandler.addParameter('sThumb', sThumb)
             oOutputParameterHandler.addParameter('sYear', sYear)
-			
-            oGui.addMovie(SITE_IDENTIFIER, 'showHosters', sTitle, '', sThumb, sDesc, oOutputParameterHandler)
 
+            oGui.addMovie(SITE_IDENTIFIER, 'showHosters', sTitle, '', sThumb, '', oOutputParameterHandler)
 
- 
     if not sSearch:
-        sNextPage = __checkForNextPageM(sHtmlContent, sUrl)
+        sNextPage = _nextPage(sHtmlContent)
         if sNextPage:
             oOutputParameterHandler = cOutputParameterHandler()
             oOutputParameterHandler.addParameter('siteUrl', sNextPage)
-            oGui.addDir(SITE_IDENTIFIER, 'showMovies', '[COLOR teal]Next >>>[/COLOR]', icons + '/Next.png', oOutputParameterHandler)
-        oGui.setEndOfDirectory()
+            oGui.addDir(SITE_IDENTIFIER,
+                        'showSeries' if isSeries else 'showMovies',
+                        '[COLOR teal]Next >>>[/COLOR]',
+                        icons + '/Next.png', oOutputParameterHandler)
 
-def showSeries(sSearch = ''):
-    oGui = cGui()
-    if sSearch:
-      sUrl = sSearch
-    else:
-        oInputParameterHandler = cInputParameterHandler()
-        sUrl = oInputParameterHandler.getValue('siteUrl')
- 
-    oRequestHandler = cRequestHandler(sUrl)
-    sHtmlContent = oRequestHandler.request()
- # ([^<]+) .+?
-
-    sPattern = '<a class="block" href="([^"]+)".+?src="([^"]+)".+?title="([^"]+)'
-
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
-	
-	
-    if aResult[0]:
-        oOutputParameterHandler = cOutputParameterHandler()    
-        for aEntry in aResult[1]:
-
-            if '/movie/' in aEntry[0]:
-                continue 
-            
-            sTitle = aEntry[2].replace("مشاهدة","").replace("مترجمة","").replace("مترجم","").replace("فيلم","").replace("اون لاين","").replace("مشاهدة","").replace("مسلسل","").replace("انمي","").replace("مترجمة","").replace("مترجم","").replace("فيلم","").replace("والأخيرة","").replace("مدبلج للعربية","مدبلج").replace("والاخيرة","").replace("كاملة","").replace("حلقات كاملة","").replace("اونلاين","").replace("مباشرة","").replace("انتاج ","").replace("جودة عالية","").replace("كامل","").replace("HD","").replace("السلسلة الوثائقية","").replace("الفيلم الوثائقي","").replace("اون لاين","")
-            sTitle = sTitle.replace("الموسم العاشر","S10").replace("الموسم الحادي عشر","S11").replace("الموسم الثاني عشر","S12").replace("الموسم الثالث عشر","S13").replace("الموسم الرابع عشر","S14").replace("الموسم الخامس عشر","S15").replace("الموسم السادس عشر","S16").replace("الموسم السابع عشر","S17").replace("الموسم الثامن عشر","S18").replace("الموسم التاسع عشر","S19").replace("الموسم العشرون","S20").replace("الموسم الحادي و العشرون","S21").replace("الموسم الثاني و العشرون","S22").replace("الموسم الثالث و العشرون","S23").replace("الموسم الرابع والعشرون","S24").replace("الموسم الخامس و العشرون","S25").replace("الموسم السادس والعشرون","S26").replace("الموسم السابع والعشرون","S27").replace("الموسم الثامن والعشرون","S28").replace("الموسم التاسع والعشرون","S29").replace("الموسم الثلاثون","S30").replace("الموسم الحادي و الثلاثون","S31").replace("الموسم الثاني والثلاثون","S32").replace("الموسم الاول","S1").replace("الموسم الثاني","S2").replace("الموسم الثالث","S3").replace("الموسم الثالث","S3").replace("الموسم الرابع","S4").replace("الموسم الخامس","S5").replace("الموسم السادس","S6").replace("الموسم السابع","S7").replace("الموسم الثامن","S8").replace("الموسم التاسع","S9").replace("الموسم","S").replace("موسم","S").replace("S ","S").split('الحلقة')[0]
-            siteUrl = aEntry[0]
-            sThumb = aEntry[1]
-            if sThumb.startswith('//'):
-                sThumb = "https:"+aEntry[1]
-            sDesc = ''
-            sYear = ''
-            m = re.search('([0-9]{4})', sTitle)
-            if m:
-                sYear = str(m.group(0))
-                sTitle = sTitle.replace(sYear,'')
-
-            oOutputParameterHandler.addParameter('siteUrl',siteUrl)
-            oOutputParameterHandler.addParameter('sMovieTitle', sTitle)
-            oOutputParameterHandler.addParameter('sThumb', sThumb)
-			
-            oGui.addTV(SITE_IDENTIFIER, 'showSeasons', sTitle, '', sThumb, sDesc, oOutputParameterHandler)
-
-
-
-    if not sSearch:
-        sNextPage = __checkForNextPageS(sHtmlContent, sUrl)
-        if sNextPage:
-            oOutputParameterHandler = cOutputParameterHandler()
-            oOutputParameterHandler.addParameter('siteUrl', sNextPage)
-            oGui.addDir(SITE_IDENTIFIER, 'showSeries', '[COLOR teal]Next >>>[/COLOR]', icons + '/Next.png', oOutputParameterHandler)
-        oGui.setEndOfDirectory()
-
-def showSeasons():
-    oGui = cGui()
-    
-    oInputParameterHandler = cInputParameterHandler()
-    sUrl = oInputParameterHandler.getValue('siteUrl')
-    sMovieTitle = oInputParameterHandler.getValue('sMovieTitle')
-    sThumb = oInputParameterHandler.getValue('sThumb')
- 
-    oRequestHandler = cRequestHandler(sUrl)
-    sHtmlContent = oRequestHandler.request()
-
-    oParser = cParser()
-     # (.+?) ([^<]+) .+?
-    sStart = '<h2 class="main-title clearfix">المواسم</h2>'
-    sEnd = '</article>'
-    sHtmlContent = oParser.abParse(sHtmlContent, sStart, sEnd)
-
-    sPattern = '<a class="block" href="([^"]+)".+?data-src="([^"]+)".+?title="([^"]+)'
-
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
-	
-	
-    if aResult[0] is True:
-        oOutputParameterHandler = cOutputParameterHandler()    
-        for aEntry in aResult[1]:
- 
-            sTitle =  aEntry[2].replace("مشاهدة","").replace("الأخيرة","").replace("مسلسل","").replace("انمي","").replace("مترجمة","").replace("الاخيرة","").replace("مترجم","").replace(" الحادي عشر","11").replace(" الثاني عشر","12").replace(" الثالث عشر","13").replace(" الرابع عشر","14").replace(" الخامس عشر","15").replace(" السادس عشر","16").replace(" السابع عشر","17").replace(" الثامن عشر","18").replace(" التاسع عشر","19").replace(" العشرون","20").replace(" الحادي و العشرون","21").replace(" الثاني و العشرون","22").replace(" الثالث و العشرون","23").replace(" الرابع والعشرون","24").replace(" الخامس و العشرون","25").replace(" السادس والعشرون","26").replace(" السابع والعشرون","27").replace(" الثامن والعشرون","28").replace(" التاسع والعشرون","29").replace(" الثلاثون","30").replace(" الحادي و الثلاثون","31").replace(" الثاني والثلاثون","32").replace(" الاول","1").replace(" الثاني","2").replace(" الثانى","2").replace(" الثالث","3").replace(" الرابع","4").replace(" الخامس","5").replace(" السادس","6").replace(" السابع","7").replace(" الثامن","8").replace(" التاسع","9").replace(" العاشر","10").replace("الموسم","S")
-            siteUrl = aEntry[0]
-            sThumb = aEntry[1]
-            sDesc = ''
-            if sThumb.startswith('//'):
-                sThumb = "https:"+aEntry[1]
-			
-
-
-            oOutputParameterHandler.addParameter('siteUrl',siteUrl)
-            oOutputParameterHandler.addParameter('sMovieTitle', sTitle)
-            oOutputParameterHandler.addParameter('sThumb', sThumb)
-            oGui.addSeason(SITE_IDENTIFIER, 'showEpisodes', sTitle, '', sThumb, sDesc, oOutputParameterHandler)
-       
     oGui.setEndOfDirectory()
+
+
+def showMovies(sSearch=''):
+    _listFromCategory(sSearch, isSeries=False)
+
+
+def showSeries(sSearch=''):
+    # Series categories now list /episode/ pages directly.
+    _listFromCategory(sSearch, isSeries=True)
+
+
+# Kept as no-op stubs for backward compatibility if any external code references them
+def showSeasons():
+    showHosters()
+
 
 def showEpisodes():
-    oGui = cGui()
-    
-    oInputParameterHandler = cInputParameterHandler()
-    sUrl = oInputParameterHandler.getValue('siteUrl')
-    sMovieTitle = oInputParameterHandler.getValue('sMovieTitle')
-    sThumb = oInputParameterHandler.getValue('sThumb')
- 
-    oRequestHandler = cRequestHandler(sUrl)
-    sHtmlContent = oRequestHandler.request()
-
-    oParser = cParser()
-     # (.+?) ([^<]+) .+?
-    sStart = '<h2 class="main-title clearfix">الحلقات</h2>'
-    sEnd = '</article>'
-    sHtmlContent = oParser.abParse(sHtmlContent, sStart, sEnd)
-
-    sPattern = '<a href="([^"]+)">(.+?)</a>'
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
-	
-	
-    if aResult[0]:
-        oOutputParameterHandler = cOutputParameterHandler()    
-        for aEntry in aResult[1]:
- 
-            sTitle = aEntry[1].replace("الموسم","S").replace("(الاخيرة)","").split('الحلقة')[-1].replace("ى","").replace("ة","").replace("E ","E").replace(' - ', '')
-            sTitle = ' E'+sTitle
-            sTitle = sMovieTitle+sTitle
-            siteUrl = aEntry[0].encode('utf-8').decode('utf-8')
-            sThumb = sThumb
-            sDesc = ''
-			
-            oOutputParameterHandler.addParameter('siteUrl',siteUrl)
-            oOutputParameterHandler.addParameter('sMovieTitle', sTitle)
-            oOutputParameterHandler.addParameter('sThumb', sThumb)
-            oGui.addEpisode(SITE_IDENTIFIER, 'showHosters', sTitle, '', sThumb, sDesc, oOutputParameterHandler) 
+    showHosters()
 
 
-    sPattern = '<a class="block" href="([^"]+)".+?data-src="([^"]+)".+?title="([^"]+)'
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
-	
-	
-    if aResult[0]:
-        oOutputParameterHandler = cOutputParameterHandler()    
-        for aEntry in aResult[1]:
- 
-            sTitle = aEntry[2].replace("الموسم","S").replace("(الاخيرة)","").split('الحلقة')[-1].replace("ى","").replace("ة","").replace("E ","E").replace(' - ', '')
-            sTitle = ' E'+sTitle
-            sTitle = sMovieTitle+sTitle
-            siteUrl = aEntry[0].encode('utf-8').decode('utf-8')
-            sThumb = aEntry[1]
-            sDesc = ''
-			
-            oOutputParameterHandler.addParameter('siteUrl',siteUrl)
-            oOutputParameterHandler.addParameter('sMovieTitle', sTitle)
-            oOutputParameterHandler.addParameter('sThumb', sThumb)
-            oGui.addEpisode(SITE_IDENTIFIER, 'showHosters', sTitle, '', sThumb, sDesc, oOutputParameterHandler) 
-      
-    oGui.setEndOfDirectory()
-
- 
- 
-def __checkForNextPageM(sHtmlContent, sUrl):
-    sPattern = '<a href="([^<]+)" class="btn btn-primary btn-lg btn-block'
-	
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
- 
-    if aResult[0]:
-        return sUrl+'&'+aResult[1][0]
-
-    return False
-
-def __checkForNextPageS(sHtmlContent, sUrl):
-    sPattern = '<a href="([^<]+)" class="btn btn-primary btn-lg btn-block'
-	
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
- 
-    if aResult[0]:
-        return sUrl+'&'+aResult[1][0]
-
-    return False
-
+# ==================================================================
+# Hoster resolution
+# ------------------------------------------------------------------
+# Flow:
+#   1. GET /film/... or /episode/...      -> extract /watch/... link
+#   2. GET /watch/...                     -> extract watchResolveKey,
+#                                            resolveUrl, csrfToken,
+#                                            data-token list
+#   3. POST /watch/resolve (per token)    -> get relative /m/<hash>
+#   4. Immediately checkHoster() with full URL
+# ==================================================================
 def showHosters():
     oGui = cGui()
-    import base64
-    import requests
-
 
     oInputParameterHandler = cInputParameterHandler()
-    sUrl = oInputParameterHandler.getValue('siteUrl')
+    sUrl        = oInputParameterHandler.getValue('siteUrl')
     sMovieTitle = oInputParameterHandler.getValue('sMovieTitle')
-    sThumb = oInputParameterHandler.getValue('sThumb')
-    if "الحلقة" in sUrl:
-        rUrl1 = sUrl.split("/")[7]
-        rUrl = sUrl.replace(rUrl1, '')
-    else:
-        rUrl1 = sUrl.split("/")[5]
-        rUrl = sUrl.replace(rUrl1, '')
+    sThumb      = oInputParameterHandler.getValue('sThumb')
 
-    
-    oRequestHandler = cRequestHandler(sUrl)
-    St=requests.Session()
-    sHtmlContent = oRequestHandler.request()
+    s = requests.Session()
+    s.headers.update({'User-Agent': USER_AGENT})
 
-    oParser = cParser()
-    sPattern = '<iframe.+?src="([^"]+)'
+    # ---- 1. Detail page -> /watch/ link ----
+    try:
+        r1 = s.get(sUrl, timeout=20)
+    except Exception as e:
+        VSlog('egybest: GET detail failed: %s' % e)
+        oGui.setEndOfDirectory()
+        return
 
-    oParser = cParser()
-    aResult = oParser.parse(sHtmlContent, sPattern)
+    watch_match = re.search(r'href="(https://egybeest\.com/watch/[^"]+)"', r1.text)
+    if not watch_match:
+        VSlog('egybest: no /watch/ link on detail page: %s' % sUrl)
+        oGui.setEndOfDirectory()
+        return
+    watch_url = watch_match.group(1)
 
-    if aResult[0]:
-                    for aEntry in aResult[1]:
-                        if "embed/" in aEntry:
-                            url = aEntry
-                            sHosterUrl = url
-                            if "youtube" in sHosterUrl:
-                                sTitle = 'Trailer'
-                            else:
-                                sTitle = sMovieTitle
-                            oHoster = cHosterGui().checkHoster(sHosterUrl)
-                            if oHoster:
-                                sDisplayTitle = sTitle
-                                oHoster.setDisplayName(sDisplayTitle)
-                                oHoster.setFileName(sMovieTitle)
-                                cHosterGui().showHoster(oGui, oHoster, sHosterUrl, sThumb)
-                                
-                        if "stream/" in aEntry:
-                            aurl = aEntry
+    # ---- 2. /watch/ page -> tokens ----
+    try:
+        r2 = s.get(watch_url, timeout=20)
+    except Exception as e:
+        VSlog('egybest: GET watch failed: %s' % e)
+        oGui.setEndOfDirectory()
+        return
 
-                            cook = oRequestHandler.GetCookies()
-                            hdr = {'Sec-Fetch-Mode' : 'navigate','Cookie' : cook,'User-Agent' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.58','Referer' : rUrl}
-                            sHtmlContent = St.get(aurl,headers=hdr)
-                            sHtmlContent = sHtmlContent.content
-                            
-                            sPattern = '<source src="([^"]+)".+?size="([^"]+)'
-                            oParser = cParser()
-                            aResult = oParser.parse(sHtmlContent, sPattern)
-                            VSlog(aResult)
-                            if aResult[0]:
-                                for aEntry in aResult[1]:
-            
-                                    url = aEntry[0]
-                                    qual = aEntry[1]
-                                    sHosterUrl = url
+    html = r2.text
 
-                                    sTitle = ('%s  [COLOR coral](%sp)[/COLOR]') % (sMovieTitle, qual)
-                                    oHoster = cHosterGui().checkHoster(sHosterUrl)
-                                    if oHoster:
-                                        sDisplayTitle = sTitle
-                                        oHoster.setDisplayName(sDisplayTitle)
-                                        oHoster.setFileName(sMovieTitle)
-                                        cHosterGui().showHoster(oGui, oHoster, sHosterUrl, sThumb)
+    try:
+        resolve_url = re.search(r'resolveUrl\s*=\s*"([^"]+)"', html).group(1).replace('\\/', '/')
+        watch_key   = re.search(r'watchResolveKey\s*=\s*"([^"]+)"', html).group(1)
+        csrf_token  = re.search(r'csrfToken\s*=\s*"([^"]+)"', html).group(1)
+    except AttributeError:
+        VSlog('egybest: could not extract tokens from watch page')
+        oGui.setEndOfDirectory()
+        return
+
+    tokens = re.findall(r'data-token="([^"]+)"', html)
+    if not tokens:
+        VSlog('egybest: no data-token buttons found')
+        oGui.setEndOfDirectory()
+        return
+
+    # Optional: server labels shown next to each button
+    server_names = re.findall(r'<span class="fw-bold">([^<]+)</span>', html)
+
+    # Referer must be ASCII -> percent-encode
+    referer_safe = quote(watch_url, safe=':/')
+
+    # ---- 3. POST resolve for each server, then immediately show ----
+    for i, token in enumerate(tokens):
+        try:
+            resp = s.post(resolve_url, json={
+                'key': watch_key,
+                'token': token,
+                'human_signal': None,
+            }, headers={
+                'X-CSRF-TOKEN': csrf_token,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Referer': referer_safe,
+            }, timeout=20)
+            data = resp.json()
+        except Exception as e:
+            VSlog('egybest: resolve failed for token %s: %s' % (token[:10], e))
+            continue
+
+        if not data.get('ok') or not data.get('url'):
+            continue
+
+        rel = data['url']
+        video_url = rel if rel.startswith('http') else 'https://egybeest.com' + rel
+
+        # Label with server name when available
+        sDisplayTitle = sMovieTitle
+        if i < len(server_names):
+            sDisplayTitle = '%s  [COLOR coral](%s)[/COLOR]' % (sMovieTitle, server_names[i])
+
+        oHoster = cHosterGui().checkHoster(video_url)
+        if oHoster:
+            oHoster.setDisplayName(sDisplayTitle)
+            oHoster.setFileName(sMovieTitle)
+            cHosterGui().showHoster(oGui, oHoster, video_url, sThumb)
+        else:
+            VSlog('egybest: no hoster handler for %s' % video_url)
 
     oGui.setEndOfDirectory()
