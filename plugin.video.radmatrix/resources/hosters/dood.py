@@ -35,8 +35,11 @@ class cHoster(iHoster):
         iHoster.__init__(self, 'dood', 'Dood')
 
     def setUrl(self, url):
-        self._url = str(url).replace('/d/','/e/').replace('doodstream.com','dood.la')
-
+        url = url.replace('/d/', '/e/')
+        if 'doodstream.com' in url:
+            url = url.replace('doodstream.com', 'dood.la')
+        super(cHoster, self).setUrl(url)
+        
     def _getMediaLinkForGuest(self):
         VSlog(self._url)
         api_call = False

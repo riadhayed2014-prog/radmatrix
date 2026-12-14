@@ -300,24 +300,23 @@ class cHosterGui:
         if dood:
             return self.getHoster("dood")
         
-        # ===== EgyBest new domains =====
+        # ===== EgyBest new domains mapped to vStream hosters =====
         if ('m1xdrop' in sHostName):
             return self.getHoster('mixdrop')
         if ('luluvdo' in sHostName):
             return self.getHoster('lulustream')
         if ('streamhls' in sHostName):
-            return self.getHoster('streamhide')
+            return self.getHoster('filemoon')   # StreamHLS is FileMoon family
         if ('playmogo' in sHostName):
-            return self.getHoster('dood')
+            return self.getHoster('dood')       # PlayMogo is DoodStream
         if ('vinovo' in sHostName):
-            return self.getHoster('filemoon')
+            return self.getHoster('filemoon')   # Vinovo is FileMoon family
         if ('vidaraa' in sHostName):
-            return self.getHoster('vidaraa')
+            return self.getHoster('dood')       # Vidaraa uses Dood/FileMoon flow
         if ('fastvid' in sHostName):
-            return self.getHoster('fastvid')
+            return self.getHoster('dood')       # FastVid is DoodStream clone
         if ('bysevepoin' in sHostName):
-            return self.getHoster('bysevepoin')
-        # ===============================
+            return self.getHoster('dood')       # Bysevepoin is DoodStream clone
         
         if ('mcloud' in sHosterUrl) or ('vizcloud' in sHosterUrl) or ('vidstream' in sHosterUrl) or ('vidplay' in sHosterUrl)or ('55a0716b8c' in sHosterUrl) or ('e69975b881' in sHosterUrl) or ('c8365730d4' in sHosterUrl):
             return self.getHoster('mcloud')
