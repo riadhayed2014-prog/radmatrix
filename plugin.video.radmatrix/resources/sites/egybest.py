@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 #############################################################
 # Yonn1981 https://github.com/Yonn1981/Repo
-# Updated for current egybeest.com structure
+# Updated for current egybeest / egybest1.net structure
 #############################################################
 
 import requests, re
@@ -22,9 +22,10 @@ SITE_IDENTIFIER = 'egybest'
 SITE_NAME = 'EgyBest'
 SITE_DESC = 'arabic vod'
 
+# Read domain dynamically from sites.json via siteManager
 URL_MAIN = siteManager().getUrlMain(SITE_IDENTIFIER)
-if not URL_MAIN or 'egybeest' not in URL_MAIN:
-    URL_MAIN = 'https://egybeest.com/'
+if not URL_MAIN or ('egybeest' not in URL_MAIN and 'egybest' not in URL_MAIN):
+    URL_MAIN = 'https://egybest1.net/'
 if not URL_MAIN.endswith('/'):
     URL_MAIN += '/'
 
@@ -250,7 +251,7 @@ def showHosters():
     s = requests.Session()
     s.headers.update({'User-Agent': USER_AGENT})
 
-    # 1. Detail page -> /watch/ link
+    # 1. Detail page -> /watch/ link (use dynamic domain)
     try:
         r1 = s.get(sUrl, timeout=20)
     except Exception as e:
@@ -258,7 +259,13 @@ def showHosters():
         oGui.setEndOfDirectory()
         return
 
-    watch_match = re.search(r'href="(https://egybeest\.com/watch/[^"]+)"', r1.text)
+    m_base = re.match(r'(https?://[^/]+)', sUrl)
+    base_domain = m_base.group(1) if m_base else URL_MAIN.rstrip('/')
+
+    # Accept /watch/ link on any domain (not hardcoded to egybeest.com)
+    watch_match = re.search(r'href="(' + re.escape(base_domain) + r'/watch/[^"]+)"', r1.text)
+    if not watch_match:
+        watch_match = re.search(r'href="(https?://[^/]+/watch/[^"]+)"', r1.text)
     if not watch_match:
         VSlog('egybest: no /watch/ link on detail page: %s' % sUrl)
         oGui.setEndOfDirectory()
@@ -316,9 +323,9 @@ def showHosters():
             continue
 
         rel = data['url']
-        m_url = rel if rel.startswith('http') else 'https://egybeest.com' + rel
+        m_url = rel if rel.startswith('http') else base_domain + rel
 
-        # 4. IMMEDIATELY GET /m/<hash> (one-time link)
+        # 4. IMMEDIATELY GET /m/<hash>
         try:
             r3 = s.get(m_url, headers={'Referer': referer_safe}, timeout=20)
         except Exception as e:

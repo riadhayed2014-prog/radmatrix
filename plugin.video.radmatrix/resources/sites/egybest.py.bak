@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 #############################################################
 # Yonn1981 https://github.com/Yonn1981/Repo
-# Rewritten for current egybeest.com structure
+# Updated for current egybeest.com structure
 #############################################################
 
 import requests, re
@@ -29,7 +29,7 @@ if not URL_MAIN.endswith('/'):
     URL_MAIN += '/'
 
 # ------------------------------------------------------------------
-# Category URLs (confirmed live)
+# Category URLs
 # ------------------------------------------------------------------
 RAMADAN_SERIES = (URL_MAIN + 'category/مسلسلات-رمضان-2026', 'showSeries')
 
@@ -53,12 +53,11 @@ ANIM_MOVIES = (URL_MAIN + 'category/افلام-انمي',     'showMovies')
 TV_SHOWS    = (URL_MAIN + 'category/برامج-تلفزيونية', 'showSeries')
 WRESTLING   = (URL_MAIN + 'category/عروض-مصارعة',    'showSeries')
 
-# Search form uses ?s=
 URL_SEARCH = (URL_MAIN + '?s=', 'showMovies')
 FUNCTION_SEARCH = 'showMovies'
 
 # ------------------------------------------------------------------
-# Card regex — handles multi-line <a> tag with class="show-card"
+# Card regex — handles multi-line <a class="show-card"> with <img>
 # Group 1: href, Group 2: img src, Group 3: img alt (title)
 # ------------------------------------------------------------------
 CARD_PATTERN = r'<a\s+href="([^"]+)"\s+class="show-card"[^>]*>\s*<img\s+src="([^"]+)"\s+alt="([^"]+)"'
@@ -135,24 +134,22 @@ def showSearchSeries():
 # Helpers
 # ==================================================================
 def _cleanTitle(t):
-    t = (t.replace("مشاهدة", "")
-          .replace("مترجمة", "").replace("مترجم", "")
-          .replace("فيلم", "").replace("مسلسل", "")
-          .replace("انمي", "").replace("أنمي", "")
-          .replace("والأخيرة", "").replace("والاخيرة", "")
-          .replace("مدبلج للعربية", "مدبلج")
-          .replace("كاملة", "").replace("كامل", "")
-          .replace("حلقات كاملة", "")
-          .replace("اونلاين", "").replace("اون لاين", "")
-          .replace("مباشرة", "").replace("انتاج", "")
-          .replace("جودة عالية", "").replace("HD", "")
-          .replace("السلسلة الوثائقية", "").replace("الفيلم الوثائقي", "")
-          .strip())
-    return t
+    return (t.replace("مشاهدة", "")
+             .replace("مترجمة", "").replace("مترجم", "")
+             .replace("فيلم", "").replace("مسلسل", "")
+             .replace("انمي", "").replace("أنمي", "")
+             .replace("والأخيرة", "").replace("والاخيرة", "")
+             .replace("مدبلج للعربية", "مدبلج")
+             .replace("كاملة", "").replace("كامل", "")
+             .replace("حلقات كاملة", "")
+             .replace("اونلاين", "").replace("اون لاين", "")
+             .replace("مباشرة", "").replace("انتاج", "")
+             .replace("جودة عالية", "").replace("HD", "")
+             .replace("السلسلة الوثائقية", "").replace("الفيلم الوثائقي", "")
+             .strip())
 
 
 def _nextPage(sHtmlContent):
-    """Return the first ?page=N href (the next page link)."""
     oParser = cParser()
     aResult = oParser.parse(sHtmlContent, r'<a[^>]+href="([^"]+\?page=\d+)"')
     if aResult[0]:
@@ -193,8 +190,6 @@ def _listFromCategory(sSearch, isSeries):
             sThumb  = aEntry[1]
             sTitle  = _cleanTitle(aEntry[2])
 
-            # Both films and series episodes go directly to /film/ or /episode/ pages,
-            # so there is no longer a seasons/episodes tree. Jump straight to hosters.
             if sThumb.startswith('//'):
                 sThumb = 'https:' + sThumb
 
@@ -229,11 +224,10 @@ def showMovies(sSearch=''):
 
 
 def showSeries(sSearch=''):
-    # Series categories now list /episode/ pages directly.
     _listFromCategory(sSearch, isSeries=True)
 
 
-# Kept as no-op stubs for backward compatibility if any external code references them
+# Stubs kept for backward compatibility
 def showSeasons():
     showHosters()
 
@@ -244,14 +238,6 @@ def showEpisodes():
 
 # ==================================================================
 # Hoster resolution
-# ------------------------------------------------------------------
-# Flow:
-#   1. GET /film/... or /episode/...      -> extract /watch/... link
-#   2. GET /watch/...                     -> extract watchResolveKey,
-#                                            resolveUrl, csrfToken,
-#                                            data-token list
-#   3. POST /watch/resolve (per token)    -> get relative /m/<hash>
-#   4. Immediately checkHoster() with full URL
 # ==================================================================
 def showHosters():
     oGui = cGui()
@@ -264,7 +250,7 @@ def showHosters():
     s = requests.Session()
     s.headers.update({'User-Agent': USER_AGENT})
 
-    # ---- 1. Detail page -> /watch/ link ----
+    # 1. Detail page -> /watch/ link
     try:
         r1 = s.get(sUrl, timeout=20)
     except Exception as e:
@@ -279,7 +265,7 @@ def showHosters():
         return
     watch_url = watch_match.group(1)
 
-    # ---- 2. /watch/ page -> tokens ----
+    # 2. /watch/ page -> tokens
     try:
         r2 = s.get(watch_url, timeout=20)
     except Exception as e:
@@ -304,13 +290,10 @@ def showHosters():
         oGui.setEndOfDirectory()
         return
 
-    # Optional: server labels shown next to each button
     server_names = re.findall(r'<span class="fw-bold">([^<]+)</span>', html)
-
-    # Referer must be ASCII -> percent-encode
     referer_safe = quote(watch_url, safe=':/')
 
-    # ---- 3. POST resolve for each server, then immediately show ----
+    # 3. Resolve each server -> /m/<hash> -> iframe src -> hoster
     for i, token in enumerate(tokens):
         try:
             resp = s.post(resolve_url, json={
@@ -333,19 +316,43 @@ def showHosters():
             continue
 
         rel = data['url']
-        video_url = rel if rel.startswith('http') else 'https://egybeest.com' + rel
+        m_url = rel if rel.startswith('http') else 'https://egybeest.com' + rel
 
-        # Label with server name when available
+        # 4. IMMEDIATELY GET /m/<hash> (one-time link)
+        try:
+            r3 = s.get(m_url, headers={'Referer': referer_safe}, timeout=20)
+        except Exception as e:
+            VSlog('egybest: GET /m/ failed: %s' % e)
+            continue
+
+        if r3.status_code != 200:
+            VSlog('egybest: /m/ returned %s' % r3.status_code)
+            continue
+
+        # 5. Extract iframe src from /m/ page
+        iframe_match = re.search(r'<iframe[^>]+src="([^"]+)"', r3.text)
+        if not iframe_match:
+            direct = re.search(r'["\'](https?://[^"\']+\.(?:m3u8|mp4)[^"\']*)["\']', r3.text)
+            if direct:
+                final_url = direct.group(1)
+            else:
+                VSlog('egybest: no iframe or stream found in /m/ page')
+                continue
+        else:
+            final_url = iframe_match.group(1)
+            if final_url.startswith('//'):
+                final_url = 'https:' + final_url
+
         sDisplayTitle = sMovieTitle
         if i < len(server_names):
             sDisplayTitle = '%s  [COLOR coral](%s)[/COLOR]' % (sMovieTitle, server_names[i])
 
-        oHoster = cHosterGui().checkHoster(video_url)
+        oHoster = cHosterGui().checkHoster(final_url)
         if oHoster:
             oHoster.setDisplayName(sDisplayTitle)
             oHoster.setFileName(sMovieTitle)
-            cHosterGui().showHoster(oGui, oHoster, video_url, sThumb)
+            cHosterGui().showHoster(oGui, oHoster, final_url, sThumb)
         else:
-            VSlog('egybest: no hoster handler for %s' % video_url)
+            VSlog('egybest: no hoster handler for %s' % final_url)
 
     oGui.setEndOfDirectory()
